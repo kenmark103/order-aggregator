@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Aggregator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">OA</div>
+        <div>
+          <div class="brand-name">Order Aggregator</div>
+          <div class="brand-sub">Promasidor Kenya</div>
+        </div>
+      </div>
+
+      <button class="nav-item active" data-view="dashboard" onclick="showView('dashboard', this)">Dashboard</button>
+      <button class="nav-item" data-view="orders" onclick="showView('orders', this)">Orders Log</button>
+      <button class="nav-item" data-view="settings" onclick="showView('settings', this)">Settings</button>
+
+      <div class="sidebar-footer">
+        <div class="service-badge">
+          <span class="dot"></span>
+          <span id="serviceLabel">Checking...</span>
+        </div>
+        <div class="last-sync" id="lastSync">Last sync: never</div>
+      </div>
+    </nav>
+
+    <main class="content">
+      <section class="view active" id="view-dashboard">
+        <div class="page-header">
+          <div>
+            <h1>Dashboard</h1>
+            <p>Gmail order intake, extraction status, and sheet sync health.</p>
+          </div>
+          <button class="btn btn-primary" id="syncBtn" onclick="triggerSync()">Sync Now</button>
+        </div>
+
+        <div class="banner banner-warn" id="authBanner" hidden>
+          <span>Google account is not connected.</span>
+          <button class="btn btn-sm btn-warn" onclick="startAuth()">Connect</button>
+        </div>
+
+        <div class="banner banner-warn" id="configBanner" hidden>
+          <span>Setup is incomplete. Add your Gemini key, Sheet ID, and credentials file in Settings.</span>
+          <button class="btn btn-sm btn-warn" onclick="showView('settings')">Open Settings</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotal">-</div>
+            <div class="stat-label">Total processed</div>
+          </div>
+          <div class="stat-card stat-green">
+            <div class="stat-value" id="statSynced">-</div>
+            <div class="stat-label">Synced</div>
+          </div>
+          <div class="stat-card stat-red">
+            <div class="stat-value" id="statErrors">-</div>
+            <div class="stat-label">Errors</div>
+          </div>
+          <div class="stat-card stat-blue">
+            <div class="stat-value" id="statInterval">-</div>
+            <div class="stat-label">Interval minutes</div>
+          </div>
+        </div>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Recent Orders</h2>
+            <a id="sheetLink" href="#" target="_blank" class="btn btn-sm btn-outline" hidden>Open Sheet</a>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Branch</th>
+                  <th>Order Date</th>
+                  <th>Items</th>
+                  <th>Status</th>
+                  <th>Synced At</th>
+                </tr>
+              </thead>
+              <tbody id="dashTableBody">
+                <tr><td colspan="7" class="empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="view-orders">
+        <div class="page-header">
+          <div>
+            <h1>Orders Log</h1>
+            <p>Every processed email attachment and its sync result.</p>
+          </div>
+          <span id="orderCount" class="badge">0 records</span>
+        </div>
+        <section class="panel">
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Branch</th>
+                  <th>Date</th>
+                  <th>Items</th>
+                  <th>Attachment</th>
+                  <th>Status</th>
+                  <th>Error</th>
+                  <th>Synced At</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody">
+                <tr><td colspan="9" class="empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="page-header">
+          <div>
+            <h1>Settings</h1>
+            <p>Connection details used by Gmail, Gemini, and Google Sheets.</p>
+          </div>
+        </div>
+
+        <section class="settings-grid">
+          <div class="panel settings-panel">
+            <h2>Google Account</h2>
+            <p class="help-text">Uses Gmail read-only access plus Sheets and Drive permissions.</p>
+            <div class="auth-row">
+              <div id="authStatus" class="auth-status">Checking...</div>
+              <button class="btn btn-primary" onclick="startAuth()">Connect / Re-authenticate</button>
+            </div>
+          </div>
+
+          <div class="panel settings-panel">
+            <h2>Gemini API Key</h2>
+            <p class="help-text">Create a key in Google AI Studio and paste it here.</p>
+            <div class="field-row">
+              <input type="password" id="geminiKey" placeholder="AIza..." class="input" />
+              <button class="btn btn-icon" title="Show or hide key" onclick="toggleVisibility('geminiKey')">Show</button>
+            </div>
+          </div>
+
+          <div class="panel settings-panel">
+            <h2>Google Sheet</h2>
+            <p class="help-text">Paste the spreadsheet ID from the Google Sheet URL.</p>
+            <input type="text" id="spreadsheetId" placeholder="Spreadsheet ID" class="input" />
+            <label class="field-label" for="sheetName">Worksheet / Tab Name</label>
+            <input type="text" id="sheetName" placeholder="Orders" class="input input-small" />
+          </div>
+
+          <div class="panel settings-panel">
+            <h2>Sync Interval</h2>
+            <p class="help-text">How often the app checks Gmail for new order attachments.</p>
+            <div class="field-row field-row-compact">
+              <input type="number" id="syncInterval" min="1" max="1440" placeholder="10" class="input input-number" />
+              <span>minutes</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="settings-actions">
+          <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+          <button class="btn btn-outline" onclick="testSheets()">Test Sheets Connection</button>
+        </div>
+        <div id="settingsMsg" class="settings-msg"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
