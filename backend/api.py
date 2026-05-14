@@ -101,16 +101,19 @@ def api_stats():
             .order_by(SyncSession.started_at.desc())
             .first()
         )
+        last_session_data = None
+        if last_session:
+            last_session_data = {
+                "emails_checked": last_session.emails_checked,
+                "orders_synced": last_session.orders_synced,
+                "status": last_session.status,
+                "started_at": last_session.started_at.strftime("%Y-%m-%d %H:%M"),
+            }
     return jsonify({
         "total_orders": total,
         "synced": synced,
         "errors": errors,
-        "last_session": {
-            "emails_checked": last_session.emails_checked,
-            "orders_synced": last_session.orders_synced,
-            "status": last_session.status,
-            "started_at": last_session.started_at.strftime("%Y-%m-%d %H:%M") if last_session else None,
-        } if last_session else None,
+        "last_session": last_session_data,
     })
 
 

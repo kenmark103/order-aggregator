@@ -132,8 +132,10 @@ def run_sync():
                 if sess:
                     sess.status = "failed"
                     sess.completed_at = datetime.utcnow()
+                    sess.errors = 1
         update_state(
             last_sync_status="error",
+            last_sync_errors=1,
             current_sync_id=None,
         )
     finally:

@@ -1,5 +1,6 @@
 """Central configuration for the app."""
 import os
+import re
 
 from dotenv import load_dotenv
 
@@ -18,7 +19,8 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive.file",
 ]
 
-GEMINI_MODEL = "gemini-1.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = DEFAULT_GEMINI_MODEL
 GEMINI_API_KEY = ""
 SPREADSHEET_ID = ""
 SHEET_NAME = "Orders"
@@ -56,14 +58,22 @@ def _as_int(value: str, default: int, minimum: int | None = None) -> int:
     return max(minimum, number) if minimum is not None else number
 
 
+def _spreadsheet_id(value: str) -> str:
+    """Accept either a raw spreadsheet ID or a full Google Sheets URL."""
+    value = value.strip()
+    match = re.search(r"/spreadsheets/d/([^/]+)", value)
+    return match.group(1) if match else value
+
+
 def reload():
     """Reload environment-backed settings without restarting Python."""
-    global GEMINI_API_KEY, SPREADSHEET_ID, SHEET_NAME
+    global GEMINI_API_KEY, GEMINI_MODEL, SPREADSHEET_ID, SHEET_NAME
     global SYNC_INTERVAL_MINUTES, FLASK_PORT
 
     load_dotenv(ENV_FILE, override=True)
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-    SPREADSHEET_ID = os.getenv("SPREADSHEET_ID", "").strip()
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    SPREADSHEET_ID = _spreadsheet_id(os.getenv("SPREADSHEET_ID", ""))
     SHEET_NAME = os.getenv("SHEET_NAME", "Orders").strip() or "Orders"
     SYNC_INTERVAL_MINUTES = _as_int(os.getenv("SYNC_INTERVAL_MINUTES", "10"), 10, 1)
     FLASK_PORT = _as_int(os.getenv("FLASK_PORT", "7432"), 7432, 1)

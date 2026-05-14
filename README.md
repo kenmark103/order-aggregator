@@ -33,6 +33,7 @@ That prevents newer system Python versions, such as Python 3.14, from breaking t
 
    ```env
    GEMINI_API_KEY=your_gemini_api_key_here
+   GEMINI_MODEL=gemini-2.5-flash
    SPREADSHEET_ID=your_spreadsheet_id_here
    SHEET_NAME=Orders
    SYNC_INTERVAL_MINUTES=10
@@ -87,6 +88,7 @@ Quantity, Unit, Unit Price (KES), Line Total (KES), Email Subject, Attachment
 ## Troubleshooting
 
 - If the dashboard says setup is incomplete, check `.env` and `credentials/credentials.json`.
+- If extraction logs say a Gemini model was not found, set `GEMINI_MODEL=gemini-2.5-flash` in `.env`.
 - If Google login fails, delete `credentials/token.json` and reconnect.
 - If the sheet test fails, share the Google Sheet with the authenticated Google account.
 - Logs are written to `data/app.log`.

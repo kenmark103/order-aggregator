@@ -129,6 +129,7 @@ def fetch_new_emails(save_dir: str) -> List[Dict]:
 
     except HttpError as e:
         logger.error(f"Gmail API error: {e}")
+        raise
 
     return results
 

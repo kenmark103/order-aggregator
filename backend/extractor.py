@@ -1,7 +1,8 @@
-"""AI-powered order extraction using Gemini 1.5 Flash."""
+"""AI-powered order extraction using Gemini."""
 import json
 import logging
 import os
+import re
 import time
 from typing import Dict, Optional
 
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 MIN_TEXT_LENGTH = 150
 _model = None
 _configured_key = None
+_configured_model = None
 
 EXTRACTION_PROMPT = """
 You are an expert at reading purchase orders from Kenyan supermarkets and retailers.
@@ -44,6 +46,7 @@ Rules:
 - Include EVERY line item.
 - For quantities like "2.00 CTN" set quantity=2, unit="CTN".
 - Strip currency symbols from prices, return numbers only.
+- Do not use thousands separators in numeric JSON values.
 - If quantity has packing info like "1 CTN * 72 PCS" set quantity=1, unit="CTN".
 - Return ONLY the JSON object, no markdown, no explanation, no code fences.
 """
@@ -63,7 +66,7 @@ def extract_order(file_path: str) -> Optional[Dict]:
         return None
     except Exception:
         logger.exception("Extraction failed for %s", file_path)
-        return None
+        raise
 
 
 def _extract_from_pdf(file_path: str) -> Optional[Dict]:
@@ -106,13 +109,18 @@ def _extract_from_docx(file_path: str) -> Optional[Dict]:
 
 def _get_model():
     """Configure Gemini lazily so Settings changes work without restarting."""
-    global _model, _configured_key
+    global _model, _configured_key, _configured_model
     if not config.GEMINI_API_KEY:
         raise ValueError("Gemini API key is missing. Add it in Settings.")
-    if _model is None or _configured_key != config.GEMINI_API_KEY:
+    if (
+        _model is None
+        or _configured_key != config.GEMINI_API_KEY
+        or _configured_model != config.GEMINI_MODEL
+    ):
         genai.configure(api_key=config.GEMINI_API_KEY)
         _model = genai.GenerativeModel(config.GEMINI_MODEL)
         _configured_key = config.GEMINI_API_KEY
+        _configured_model = config.GEMINI_MODEL
     return _model
 
 
@@ -156,14 +164,23 @@ def _call_gemini_with_retry(parts: list, max_retries: int = 3) -> Optional[Dict]
             raw = response.text.strip()
             if raw.startswith("```"):
                 raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-            return _normalise(json.loads(raw))
+            return _normalise(_parse_json_response(raw))
         except json.JSONDecodeError as exc:
             logger.error("JSON parse error (attempt %s): %s\nRaw: %s", attempt + 1, exc, raw[:300])
         except Exception as exc:
             wait = 2 ** (attempt + 1)
             logger.warning("Gemini call failed (attempt %s): %s; retrying in %ss", attempt + 1, exc, wait)
             time.sleep(wait)
-    return None
+    raise ValueError(f"Gemini extraction failed after {max_retries} attempts using model {config.GEMINI_MODEL}")
+
+
+def _parse_json_response(raw: str) -> Dict:
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        # Models occasionally emit unquoted thousands separators, e.g. 1,000.
+        cleaned = re.sub(r"(?<=\d),(?=\d{3}\b)", "", raw)
+        return json.loads(cleaned)
 
 
 def _normalise(data: Dict) -> Dict:
