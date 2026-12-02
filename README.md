@@ -87,7 +87,7 @@ The local UI port defaults to `7432`; override with `ORDERAGG_UI_PORT` if needed
 
 ## Agent skill
 
-`SKILL.md` is included at the zip root. It tells an agent when to use the tool, the requirements, setup/run commands, output columns, and privacy notes. The agent calls either `orderagg sync --once` or `python scripts/sync_once.py`.
+`SKILL.md` is included at the zip root. It tells an agent when to use the tool, the requirements, setup/run commands, output columns, and privacy notes. The agent calls `orderagg sync --once`, `python -m orderagg sync --once`, or `python scripts/sync_once.py`.
 
 ## Where data is stored
 

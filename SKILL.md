@@ -26,8 +26,11 @@ From the unzipped folder:
 
 ```bash
 python -m pip install -r requirements.txt
+python -m pip install .
 orderagg setup
 ```
+
+If `orderagg` is not on `PATH`, use `python -m orderagg setup` instead.
 
 `setup` opens a browser for Google sign-in, asks for the Sheet URL or ID, tests access, and optionally stores an LLM API key in the OS keyring.
 
@@ -42,6 +45,8 @@ python -m orderagg.ui.app
 ```bash
 orderagg sync --once
 ```
+
+If `orderagg` is not on `PATH`, use `python -m orderagg sync --once`.
 
 The command prints a summary and exits `0` on success (`1` on an actual error). Attachments that hit an LLM quota or missing-key condition are marked `needs_review` and do not fail the whole run.
 
