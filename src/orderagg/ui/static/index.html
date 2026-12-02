@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Aggregator</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">OA</div>
+        <div><div class="brand-name">Order Aggregator</div><div class="brand-sub">Local order intake</div></div>
+      </div>
+      <button class="nav-item active" data-view="wizard" onclick="showView('wizard', this)">Setup</button>
+      <button class="nav-item" data-view="dashboard" onclick="showView('dashboard', this)">Dashboard</button>
+      <button class="nav-item" data-view="settings" onclick="showView('settings', this)">Settings</button>
+      <div class="sidebar-footer"><span id="serviceDot" class="dot"></span><span id="serviceLabel">Checking...</span></div>
+    </nav>
+
+    <main class="content">
+      <section class="view active" id="view-wizard">
+        <div class="page-header"><div><h1>First-run setup</h1><p>Three steps. No file editing and no Cloud Console required.</p></div></div>
+        <div class="steps">
+          <article class="panel step">
+            <div class="step-num">1</div>
+            <div><h2>Sign in with Google</h2><p class="help">Read-only Gmail access plus access to the spreadsheet you choose.</p>
+            <button class="btn btn-primary" onclick="startAuth()">Sign in with Google</button>
+            <span id="authStatus" class="muted">Checking...</span></div>
+          </article>
+          <article class="panel step">
+            <div class="step-num">2</div>
+            <div><h2>Pick or paste your Google Sheet</h2><p class="help">Copy a link from your browser and share the sheet with the signed-in Google account. We test access before saving; no Drive-wide access is requested.</p>
+            <input id="wizardSheet" class="input" placeholder="Sheet URL or ID" />
+            <input id="wizardSheetName" class="input mt" value="Orders" placeholder="Worksheet name" />
+            <button class="btn btn-outline mt" onclick="validateSheet()">Test sheet access</button>
+            <span id="sheetStatus" class="muted"></span></div>
+          </article>
+          <article class="panel step">
+            <div class="step-num">3</div>
+            <div><h2>AI extraction (optional)</h2><p class="help">Leave blank to use script extraction only. If you add a key, it is stored in your OS keyring, not in this app folder.</p>
+            <div class="row">
+              <select id="wizardProvider" class="input select" onchange="onProviderChange('wizard')">
+                <option value="">None (script only)</option><option value="gemini">Gemini</option><option value="openai">OpenAI</option>
+              </select>
+              <select id="wizardModel" class="input select" onchange="onModelChange('wizard')"><option value="">Choose model...</option><option value="__custom">Type model...</option></select>
+              <input id="wizardModelCustom" class="input hidden" placeholder="Model name from your provider" />
+            </div>
+            <input id="wizardKey" type="password" class="input mt" placeholder="API key (optional)" />
+            <p class="help"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Open Google AI Studio to create a Gemini key</a></p>
+            <p class="note">Free-tier usage is limited. Google's free tier may allow submitted content to be used to improve its products. Check the Gemini API terms before pasting a key.</p>
+            <div class="actions"><button class="btn btn-outline" onclick="validateLlm()">Validate key</button><button class="btn btn-primary" onclick="finishWizard()">Save and finish</button></div>
+            <span id="llmStatus" class="muted"></span></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-dashboard">
+        <div class="page-header"><div><h1>Dashboard</h1><p>Last sync, rows added, and attachments needing review.</p></div>
+          <button id="syncBtn" class="btn btn-primary" onclick="triggerSync()">Sync now</button></div>
+        <div id="setupBanner" class="banner warn hidden">Setup is incomplete. <button class="btn btn-sm" onclick="showView('wizard')">Open setup</button></div>
+        <div id="quotaBanner" class="banner warn hidden">AI quota reached. Wait and retry, change the model in Settings, or add provider billing. Unprocessed attachments are marked <code>needs_review</code>.</div>
+        <div class="stats">
+          <div class="stat"><div id="dashLastSync" class="value">-</div><div class="label">Last sync</div></div>
+          <div class="stat"><div id="dashRows" class="value">-</div><div class="label">Rows added</div></div>
+          <div class="stat"><div id="dashReview" class="value">-</div><div class="label">Needs review</div></div>
+          <div class="stat"><div id="dashEmails" class="value">-</div><div class="label">Emails scanned</div></div>
+        </div>
+        <section class="panel"><div class="panel-header"><h2>Needs review</h2></div>
+          <table class="table"><thead><tr><th>Attachment</th><th>Reason</th><th>When</th><th></th></tr></thead><tbody id="reviewBody"></tbody></table>
+        </section>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="page-header"><div><h1>Settings</h1><p>Change these any time. API keys stay in the OS keyring.</p></div></div>
+        <section class="settings-grid">
+          <div class="panel field-group"><h2>Google</h2><div id="settingsAuth" class="muted"></div>
+            <button class="btn btn-outline mt" onclick="startAuth()">Re-authenticate</button></div>
+          <div class="panel field-group"><h2>Sheet</h2>
+            <label>Spreadsheet ID or URL</label><input id="setSheet" class="input" />
+            <label>Worksheet name</label><input id="setSheetName" class="input" />
+            <label>Currency label</label><input id="setCurrency" class="input" placeholder="Leave empty for none" /></div>
+          <div class="panel field-group"><h2>Extraction</h2>
+            <label>Provider</label><select id="setProvider" class="input select" onchange="onProviderChange('set')"><option value="">None (script only)</option><option value="gemini">Gemini</option><option value="openai">OpenAI</option></select>
+            <label>Model</label><select id="setModel" class="input select" onchange="onModelChange('set')"><option value="">Choose model...</option><option value="__custom">Type model...</option></select>
+            <input id="setModelCustom" class="input hidden" placeholder="Model name from your provider" />
+            <label>New API key (optional)</label><input id="setKey" type="password" class="input" placeholder="Leave empty to keep current key" /></div>
+          <div class="panel field-group"><h2>Sync</h2>
+            <label>Interval (minutes)</label><input id="setInterval" type="number" min="1" class="input" />
+            <label>Gmail label or query</label><input id="setQuery" class="input" /></div>
+        </section>
+        <div class="actions mt"><button class="btn btn-primary" onclick="saveSettings()">Save settings</button><button class="btn btn-outline" onclick="testSheetFromSettings()">Test sheet access</button></div>
+        <div id="settingsMsg" class="muted"></div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

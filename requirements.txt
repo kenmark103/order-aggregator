@@ -1,31 +1,14 @@
-# Google APIs
-google-auth==2.29.0
-google-auth-oauthlib==1.2.0
-google-auth-httplib2==0.2.0
+# Python 3.12 runtime dependencies. Versions are pinned for reproducible installs.
 google-api-python-client==2.127.0
-gspread==6.1.2
-
-# AI Extraction
+google-auth==2.29.0
+google-auth-httplib2==0.2.0
+google-auth-oauthlib==1.2.0
 google-generativeai==0.7.2
-
-# PDF Parsing
+gspread==6.1.2
+keyring==25.5.0
 pdfplumber==0.11.1
-python-docx==1.1.2
-Pillow==10.3.0
-
-# Web Server (for PyWebView API)
-flask==3.0.3
-flask-cors==4.0.1
-
-# Database
-sqlalchemy==2.0.30
-
-# Scheduler
-APScheduler==3.10.4
-
-# Desktop UI
+platformdirs==4.3.6
 pywebview==5.1
-
-# Utilities
-python-dotenv==1.0.1
-requests==2.31.0
+python-docx==1.1.2
+requests==2.32.3
+Flask==3.0.3

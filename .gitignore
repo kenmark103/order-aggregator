@@ -1,18 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
 venv/
 .python/
-__pycache__/
-*.pyc
-*.pyo
+
+# Local configuration and secrets
 .env
-credentials/credentials.json
-credentials/token.json
-data/orders.db
-data/*.db
-data/app.log
-data/temp/
-dist/
+.env.*
+!.env.example
+credentials/
+credentials/*.json
+token.json
+client_secret*.json
+oauth_client.local.json
+*.pem
+*.key
+
+# Runtime data
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Build outputs
 build/
+dist/
 *.spec
-*.egg-info/
+*.zip
+*.exe
+*.app/
+*.dmg
+
+# Editors / OS
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
